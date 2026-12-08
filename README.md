@@ -1,55 +1,55 @@
 # Arkapp (appointment-crm)
 
-Panel de gestión para negocios: citas, clientes, equipo, fichajes, documentos y firmas. Stack: **Next.js (App Router)**, **Supabase**, **Resend**.
+Management dashboard for businesses: appointments, clients, team, time tracking, documents and signatures. Stack: **Next.js (App Router)**, **Supabase**, **Resend**.
 
-## Requisitos
+## Requirements
 
 - Node.js 20+
 - [pnpm](https://pnpm.io/)
 
-## Configuración local
+## Local setup
 
-1. Clona el repositorio e instala dependencias:
+1. Clone the repository and install dependencies:
 
    ```bash
    pnpm install
    ```
 
-2. Crea tu archivo de entorno **a partir de la plantilla** (no compartas el archivo resultante):
+2. Create your environment file **from the template** (do not share the resulting file):
 
    ```bash
    cp .env.example .env.local
    ```
 
-3. Edita `.env.local` y rellena las variables. La plantilla [`.env.example`](.env.example) describe cada una. Como mínimo necesitas **Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), **`RESEND_API_KEY`** y **`NEXT_PUBLIC_SITE_URL`** para el correo de recuperación de contraseña, y para fichaje QR **`CLOCK_IN_SECRET`** (mínimo 16 caracteres).
+3. Edit `.env.local` and fill in the variables. The [`.env.example`](.env.example) template describes each one. At a minimum you need **Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`), **`RESEND_API_KEY`** and **`NEXT_PUBLIC_SITE_URL`** for the password recovery email, and **`CLOCK_IN_SECRET`** (at least 16 characters) for QR clock-in.
 
-4. En el SQL Editor de Supabase, ejecuta la migración [`supabase/migrations/20260407120000_password_reset_tokens.sql`](supabase/migrations/20260407120000_password_reset_tokens.sql) (tabla de tokens de reset).
+4. In the Supabase SQL Editor, run the migration [`supabase/migrations/20260407120000_password_reset_tokens.sql`](supabase/migrations/20260407120000_password_reset_tokens.sql) (password reset tokens table).
 
-5. Arranca el entorno de desarrollo:
+5. Start the development server:
 
    ```bash
    pnpm dev
    ```
 
-   Abre [http://localhost:3000](http://localhost:3000).
+   Open [http://localhost:3000](http://localhost:3000).
 
-## Trabajo en equipo y secretos
+## Teamwork and secrets
 
-- **No subas** `.env`, `.env.local` ni claves al repositorio.
-- **Sí se versiona** [`.env.example`](.env.example): solo nombres y comentarios, sin valores secretos.
-- Las claves reales se comparten por un canal seguro (gestor de secretos, variables del hosting) o cada desarrollador usa su propio proyecto de staging en Supabase.
+- **Do not commit** `.env`, `.env.local` or keys to the repository.
+- [`.env.example`](.env.example) **is versioned**: names and comments only, no secret values.
+- Real keys are shared through a secure channel (secrets manager, hosting variables), or each developer uses their own Supabase staging project.
 
-Más detalle sobre correos (Resend vs plantillas de Supabase Auth): [`lib/emails/README.md`](lib/emails/README.md).
+More on emails (Resend vs Supabase Auth templates): [`lib/emails/README.md`](lib/emails/README.md).
 
 ## Scripts
 
-| Comando   | Descripción        |
-| --------- | ------------------ |
-| `pnpm dev`    | Servidor desarrollo |
-| `pnpm build`  | Build producción    |
-| `pnpm start`  | Servidor producción |
-| `pnpm lint`   | ESLint              |
+| Command      | Description        |
+| ------------ | ------------------ |
+| `pnpm dev`   | Development server |
+| `pnpm build` | Production build   |
+| `pnpm start` | Production server  |
+| `pnpm lint`  | ESLint             |
 
-## Despliegue
+## Deployment
 
-Configura en tu proveedor (p. ej. Vercel) las mismas variables que en `.env.example`, usando valores de **producción**. `VERCEL_URL` la inyecta Vercel automáticamente; conviene definir `NEXT_PUBLIC_SITE_URL` con tu dominio definitivo.
+Set the same variables as in `.env.example` in your provider (e.g. Vercel), using **production** values. Vercel injects `VERCEL_URL` automatically; set `NEXT_PUBLIC_SITE_URL` to your final domain.
