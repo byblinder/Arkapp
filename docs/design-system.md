@@ -1,32 +1,32 @@
-# Arkapp — guía de diseño (resumen)
+# Arkapp — design guide (summary)
 
-Esta guía resume tokens y patrones de UI. La regla que Cursor inyecta automáticamente en archivos de UI está en [`.cursor/rules/arkapp-design-system.mdc`](../.cursor/rules/arkapp-design-system.mdc).
+This guide summarizes UI tokens and patterns. The rule Cursor injects automatically into UI files is in [`.cursor/rules/arkapp-design-system.mdc`](../.cursor/rules/arkapp-design-system.mdc).
 
 ## Tokens (Tailwind v4)
 
-Definidos en [`app/globals.css`](../app/globals.css):
+Defined in [`app/globals.css`](../app/globals.css):
 
-| Token / utilidad | Uso |
+| Token / utility | Use |
 |------------------|-----|
-| `font-sans` | **Space Grotesk** (`next/font` en `app/layout.tsx`): texto general del SaaS |
-| `font-display` | **Clash Display** (Fontshare en `<head>`): marca “Arkapp” en cabecera, tooltips del menú, titulares de sección donde se use la clase |
-| `text-brand`, `bg-brand`, `border-brand`, `ring-brand` | Acento de marca (`#3b82f6`) |
-| `bg-brand-hover`, `hover:bg-brand-hover`, etc. | Hover de marca (`#2563eb`) |
+| `font-sans` | **Space Grotesk** (`next/font` in `app/layout.tsx`): general SaaS text |
+| `font-display` | **Clash Display** (Fontshare in `<head>`): "Arkapp" brand in the header, menu tooltips, section headings that use the class |
+| `text-brand`, `bg-brand`, `border-brand`, `ring-brand` | Brand accent (`#3b82f6`) |
+| `bg-brand-hover`, `hover:bg-brand-hover`, etc. | Brand hover (`#2563eb`) |
 
-En el código se sustituyeron los `blue-*` de Tailwind y los hex `#3B82F6` / `#2563eb` en UI por estas utilidades donde aplicaba el acento de producto. Los **emails HTML** y algunos **estilos inline** pueden seguir usando el mismo hex alineado con `--brand` / `--brand-hover`.
+In the code, Tailwind's `blue-*` and the hex values `#3B82F6` / `#2563eb` in the UI were replaced with these utilities wherever the product accent applied. **HTML emails** and some **inline styles** may still use the same hex, aligned with `--brand` / `--brand-hover`.
 
-## Tipografía en la práctica
+## Typography in practice
 
-El `body` usa **`font-sans`** (Grotesk). **Clash** se aplica con **`font-display`** en titulares (`h1` de sección), en la palabra “Arkapp” del [`GlobalHeader`](../../components/layout/GlobalHeader.tsx) y en las etiquetas del componente [`Tooltip`](../../components/ui/tooltip.tsx).
+`body` uses **`font-sans`** (Grotesk). **Clash** is applied with **`font-display`** on headings (section `h1`), on the word "Arkapp" in [`GlobalHeader`](../../components/layout/GlobalHeader.tsx) and on the labels of the [`Tooltip`](../../components/ui/tooltip.tsx) component.
 
-## Patrón de sección con pestañas
+## Tabbed section pattern
 
-Referencia canónica: [`components/staff/StaffClient.tsx`](../components/staff/StaffClient.tsx).
+Canonical reference: [`components/staff/StaffClient.tsx`](../components/staff/StaffClient.tsx).
 
-1. Cabecera con `mb-6`, título `text-2xl font-bold` (Clash ya viene del body; opcional `font-display` por claridad).
-2. `TabsList` estilo fila con wrap, fondo `bg-zinc-800`.
-3. `TabsContent` con `mt-6`.
+1. Header with `mb-6`, title `text-2xl font-bold` (Clash already comes from body; `font-display` optional for clarity).
+2. Row-style `TabsList` with wrap, `bg-zinc-800` background.
+3. `TabsContent` with `mt-6`.
 
 ## Layout
 
-No repetir padding horizontal que ya aplica [`components/layout/DashboardMain.tsx`](../components/layout/DashboardMain.tsx).
+Do not repeat the horizontal padding already applied by [`components/layout/DashboardMain.tsx`](../components/layout/DashboardMain.tsx).

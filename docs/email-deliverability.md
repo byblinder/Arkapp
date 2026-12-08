@@ -1,8 +1,8 @@
-# Entregabilidad de correo (Resend + arkapp.es)
+# Email deliverability (Resend + arkapp.es)
 
-Correos transaccionales (invitaciones, reset, verificación) salen **solo desde la app** vía **Resend**, no desde Supabase Auth.
+Transactional emails (invitations, reset, verification) are sent **only from the app** via **Resend**, not from Supabase Auth.
 
-## Variables en Vercel (Production)
+## Vercel variables (Production)
 
 ```env
 RESEND_API_KEY=re_...
@@ -10,75 +10,75 @@ RESEND_FROM_EMAIL=Arkapp <hello@arkapp.es>
 NEXT_PUBLIC_SITE_URL=https://partners.arkapp.es
 ```
 
-- `RESEND_FROM_EMAIL`: dirección del **dominio verificado** en Resend (`@arkapp.es`).
-- `NEXT_PUBLIC_SITE_URL`: dominio de los enlaces del correo (partners). No afecta SPF/DKIM, pero mejora confianza si coincide con tu marca.
+- `RESEND_FROM_EMAIL`: address on the **domain verified** in Resend (`@arkapp.es`).
+- `NEXT_PUBLIC_SITE_URL`: domain of the links in the email (partners). It does not affect SPF/DKIM, but matching your brand improves trust.
 
-## Cloudflare Email Routing (foto 2)
+## Cloudflare Email Routing (photo 2)
 
-Solo afecta **correo entrante** (`hello@arkapp.es` → Gmail). **No envía** invitaciones. Puedes dejarlo activo.
+Only affects **incoming mail** (`hello@arkapp.es` → Gmail). It **does not send** invitations. You can leave it on.
 
-## DNS en Cloudflare — checklist (arkapp.es)
+## DNS in Cloudflare — checklist (arkapp.es)
 
-Resend usa subdominio **`send`** como Return-Path (MAIL FROM). Requiere **SPF + DKIM**; DMARC opcional pero recomendado.
+Resend uses the **`send`** subdomain as Return-Path (MAIL FROM). Requires **SPF + DKIM**; DMARC is optional but recommended.
 
-### 1. DKIM — CRÍTICO: un solo registro
+### 1. DKIM — CRITICAL: a single record
 
-En DNS hay **dos** TXT en `resend._domainkey.arkapp.es`. Eso rompe DKIM y Gmail muestra **remitente no verificado**.
+DNS has **two** TXT records at `resend._domainkey.arkapp.es`. That breaks DKIM and Gmail shows **unverified sender**.
 
-**Acción:** Resend → Domains → arkapp.es → copiar el DKIM actual. En Cloudflare **borrar el TXT viejo** y dejar **solo uno**.
+**Action:** Resend → Domains → arkapp.es → copy the current DKIM. In Cloudflare **delete the old TXT** and keep **only one**.
 
-Comprobar:
+Check:
 
 ```bash
 dig +short TXT resend._domainkey.arkapp.es
 ```
 
-Debe devolver **una** línea `p=MIGfMA...`.
+It must return **one** `p=MIGfMA...` line.
 
-### 2. SPF en subdominio `send` — FALTA
+### 2. SPF on the `send` subdomain — MISSING
 
-Resend exige TXT en **`send.arkapp.es`**:
+Resend requires a TXT at **`send.arkapp.es`**:
 
-| Tipo | Nombre | Contenido |
-|------|--------|-----------|
+| Type | Name | Content |
+|------|------|---------|
 | TXT | `send` | `v=spf1 include:amazonses.com ~all` |
 
-Ya tienes MX en `send` → `feedback-smtp.eu-west-1.amazonses.com`. Falta el TXT SPF (comprobado: `dig +short TXT send.arkapp.es` vacío).
+You already have an MX on `send` → `feedback-smtp.eu-west-1.amazonses.com`. The SPF TXT is missing (checked: `dig +short TXT send.arkapp.es` is empty).
 
-### 3. SPF en raíz `arkapp.es`
+### 3. SPF on the root `arkapp.es`
 
-Para **recibir** con Cloudflare Email Routing:
+To **receive** with Cloudflare Email Routing:
 
 ```txt
 v=spf1 include:amazonses.com include:_spf.mx.cloudflare.net ip4:46.225.77.49 ~all
 ```
 
-Solo **un** registro SPF por nombre. No dupliques TXT SPF en `arkapp.es`.
+Only **one** SPF record per name. Do not duplicate SPF TXT records on `arkapp.es`.
 
-### 4. DMARC (ya lo tienes)
+### 4. DMARC (already in place)
 
 ```txt
 _dmarc.arkapp.es  →  v=DMARC1; p=none;
 ```
 
-Opcional: añadir informes `rua=mailto:hello@arkapp.es`.
+Optional: add reports with `rua=mailto:hello@arkapp.es`.
 
-### 5. No mezclar envío con el VPS
+### 5. Do not mix sending with the VPS
 
-Los registros A de `panel`, `n8n`, etc. **no envían** correo de la app. El envío es Resend → Amazon SES.
+The A records for `panel`, `n8n`, etc. **do not send** the app's email. Sending goes Resend → Amazon SES.
 
-## Tras cambiar DNS
+## After changing DNS
 
-1. Resend → **Verify DNS** en arkapp.es.
-2. Espera propagación (5–30 min).
-3. Prueba en [mail-tester.com](https://www.mail-tester.com) (objetivo ≥ 9/10).
-4. Reenvía invitación de prueba a Gmail.
-5. En Gmail: «No es spam» + añadir remitente a contactos (primeros días).
+1. Resend → **Verify DNS** for arkapp.es.
+2. Wait for propagation (5–30 min).
+3. Test on [mail-tester.com](https://www.mail-tester.com) (target ≥ 9/10).
+4. Resend a test invitation to Gmail.
+5. In Gmail: "Not spam" + add the sender to contacts (first few days).
 
 ## Supabase
 
-No hace falta SMTP en Supabase si todo el correo pasa por Resend. Registro y reset usan `/api/auth/register` y `/api/auth/request-password-reset`.
+No SMTP is needed in Supabase if all email goes through Resend. Sign-up and reset use `/api/auth/register` and `/api/auth/request-password-reset`.
 
-## Código
+## Code
 
-Remitente centralizado: `getResendFromEmail()` en [`lib/emails/resend-config.ts`](../lib/emails/resend-config.ts).
+Sender is centralized: `getResendFromEmail()` in [`lib/emails/resend-config.ts`](../lib/emails/resend-config.ts).

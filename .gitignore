@@ -42,3 +42,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# internal security notes, kept local
+docs/security-fixes.md
+docs/security-standards.md

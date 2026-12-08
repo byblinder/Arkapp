@@ -1,51 +1,51 @@
-# Plantillas de correo (Resend)
+# Email templates (Resend)
 
-Los HTML que envía la aplicación con **Resend** viven en esta carpeta, un archivo por tipo de mensaje. Las rutas API importan `@/lib/email-templates`, que reexporta desde aquí.
+The HTML the app sends with **Resend** lives in this folder, one file per message type. API routes import `@/lib/email-templates`, which re-exports from here.
 
-## Recuperación de contraseña (flujo Arkapp)
+## Password recovery (Arkapp flow)
 
-El enlace «¿Olvidaste tu contraseña?» en la app usa **`POST /api/auth/request-password-reset`**, guarda un token hasheado en la tabla **`password_reset_tokens`** y envía el correo con la plantilla [`password-reset-request.ts`](password-reset-request.ts). El enlace del correo apunta solo a tu **`NEXT_PUBLIC_SITE_URL`** (p. ej. `/reset-password?token=...`), no a `supabase.co`.
+The "Forgot your password?" link in the app calls **`POST /api/auth/request-password-reset`**, stores a hashed token in the **`password_reset_tokens`** table and sends the email with the [`password-reset-request.ts`](password-reset-request.ts) template. The email link points only to your **`NEXT_PUBLIC_SITE_URL`** (e.g. `/reset-password?token=...`), not to `supabase.co`.
 
-Aplica la migración SQL en Supabase antes de usarlo: [`supabase/migrations/20260407120000_password_reset_tokens.sql`](../../supabase/migrations/20260407120000_password_reset_tokens.sql).
+Apply the SQL migration in Supabase before using it: [`supabase/migrations/20260407120000_password_reset_tokens.sql`](../../supabase/migrations/20260407120000_password_reset_tokens.sql).
 
-## Confirmación de cuenta (registro con email y contraseña)
+## Account confirmation (email and password sign-up)
 
-El alta **no** usa el correo de confirmación de Supabase. Flujo:
+Sign-up does **not** use Supabase's confirmation email. Flow:
 
-1. **`POST /api/auth/register`**: crea el usuario con la **Admin API** (`email_confirm: false`), guarda un token en **`email_verification_tokens`** y envía el correo con [`email-verification-request.ts`](email-verification-request.ts). El enlace es `{NEXT_PUBLIC_SITE_URL}/auth/verify-email?token=...` (mismo dominio que el remitente en Resend, mejor entregabilidad).
+1. **`POST /api/auth/register`**: creates the user with the **Admin API** (`email_confirm: false`), stores a token in **`email_verification_tokens`** and sends the email with [`email-verification-request.ts`](email-verification-request.ts). The link is `{NEXT_PUBLIC_SITE_URL}/auth/verify-email?token=...` (same domain as the Resend sender, better deliverability).
 
-2. **`GET /auth/verify-email`**: valida el token, marca el email confirmado y genera un **magic link** con la Admin API (`generateLink`); el navegador sigue el `action_link` de Supabase y vuelve a **`/auth/confirm`**, donde se abre sesión en servidor y se redirige a **onboarding** o **dashboard** sin volver a escribir la contraseña. El correo de bienvenida se envía solo desde **`/auth/confirm`** (no duplicado aquí). Si `generateLink` falla, se redirige al login con `success=email_verified` (la cuenta ya está activa).
+2. **`GET /auth/verify-email`**: validates the token, marks the email as confirmed and generates a **magic link** with the Admin API (`generateLink`); the browser follows Supabase's `action_link` and returns to **`/auth/confirm`**, where the session is opened on the server and the user is redirected to **onboarding** or **dashboard** without typing the password again. The welcome email is sent only from **`/auth/confirm`** (not duplicated here). If `generateLink` fails, the user is redirected to login with `success=email_verified` (the account is already active).
 
-3. **`POST /api/auth/resend-signup`**: reenvía ese mismo correo (tokens + Resend).
+3. **`POST /api/auth/resend-signup`**: resends that same email (tokens + Resend).
 
-Migración: [`supabase/migrations/20260408120000_email_verification_tokens.sql`](../../supabase/migrations/20260408120000_email_verification_tokens.sql).
+Migration: [`supabase/migrations/20260408120000_email_verification_tokens.sql`](../../supabase/migrations/20260408120000_email_verification_tokens.sql).
 
-Requiere **`RESEND_API_KEY`**, **`SUPABASE_SERVICE_ROLE_KEY`** y **`NEXT_PUBLIC_SITE_URL`** coherente con la URL pública.
+Requires **`RESEND_API_KEY`**, **`SUPABASE_SERVICE_ROLE_KEY`** and a **`NEXT_PUBLIC_SITE_URL`** matching the public URL.
 
-## Panel de Supabase (Auth)
+## Supabase dashboard (Auth)
 
-- **Confirm email** (Authentication → Providers → Email): puedes dejarlo **activado**; el envío automático de Gotrue aplica sobre todo a **`signUp` del cliente**, y el registro por contraseña ya pasa solo por **`/api/auth/register`** (Admin API), sin disparar ese correo.
+- **Confirm email** (Authentication → Providers → Email): you can leave it **on**; Gotrue's automatic sending applies mainly to the **client `signUp`**, and password sign-up already goes only through **`/api/auth/register`** (Admin API), without triggering that email.
 
-- Si apareciera **un segundo correo** de confirmación: revisa si tienes **SMTP personalizado en Supabase** además de Resend en la app (duplicidad). Ajusta para que solo un canal envíe la confirmación.
+- If **a second confirmation email** shows up: check whether you have **custom SMTP in Supabase** on top of Resend in the app (duplication). Adjust so only one channel sends the confirmation.
 
-- **Redirect URLs**: incluye **`{SITE_URL}/auth/confirm`** (Google OAuth, magic link tras `/auth/verify-email`, confirmación en servidor). Mantén **`{SITE_URL}/auth/callback`** para el fallback con **hash**. El enlace del correo de Resend sigue siendo **`/auth/verify-email`**.
+- **Redirect URLs**: include **`{SITE_URL}/auth/confirm`** (Google OAuth, magic link after `/auth/verify-email`, server-side confirmation). Keep **`{SITE_URL}/auth/callback`** for the **hash** fallback. The link in the Resend email is still **`/auth/verify-email`**.
 
-## Otros correos de Supabase Auth
+## Other Supabase Auth emails
 
-Magic link u otros flujos que sigan usando el cliente de Supabase pueden seguir configurándose en el proyecto de Supabase.
+Magic link or other flows that still use the Supabase client can keep being configured in the Supabase project.
 
-## Limitación: `resetPasswordForEmail` nativo
+## Limitation: native `resetPasswordForEmail`
 
-La **anon key** es pública en el cliente. Cualquiera podría llamar a `supabase.auth.resetPasswordForEmail` contra tu proyecto y disparar el correo **nativo** de Supabase (enlace `*.supabase.co`), aunque tu UI ya no lo use.
+The **anon key** is public on the client. Anyone could call `supabase.auth.resetPasswordForEmail` against your project and trigger Supabase's **native** email (`*.supabase.co` link), even though your UI no longer uses it.
 
-**Mitigaciones prácticas:** en Supabase sube los **rate limits** de Authentication; en la plantilla SMTP de «Reset password» indica que el canal oficial es la app; monitoriza abusos. Una mitigación fuerte sería Auth Hook o restricciones que tu plan permita.
+**Practical mitigations:** in Supabase tighten the Authentication **rate limits**; in the "Reset password" SMTP template, state that the official channel is the app; monitor for abuse. A strong mitigation would be an Auth Hook or restrictions your plan allows.
 
-## Entregabilidad (Resend y DNS)
+## Deliverability (Resend and DNS)
 
-Guía completa para arkapp.es: [`docs/email-deliverability.md`](../docs/email-deliverability.md).
+Full guide for arkapp.es: [`docs/email-deliverability.md`](../docs/email-deliverability.md).
 
-1. **Dominio en Resend**: verificado; remitente alineado con `RESEND_FROM_EMAIL`.
-2. **DNS**: **SPF**, **DKIM** y **DMARC** según Resend.
-3. **Redirect URLs** y **Site URL** correctos para OAuth y rutas legacy.
+1. **Domain in Resend**: verified; sender aligned with `RESEND_FROM_EMAIL`.
+2. **DNS**: **SPF**, **DKIM** and **DMARC** as Resend specifies.
+3. Correct **Redirect URLs** and **Site URL** for OAuth and legacy routes.
 
-Variable útil: `NEXT_PUBLIC_SITE_URL` (también alimenta `SITE_URL` en las plantillas).
+Useful variable: `NEXT_PUBLIC_SITE_URL` (also feeds `SITE_URL` in the templates).
