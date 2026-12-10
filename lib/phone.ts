@@ -28,6 +28,17 @@ export function parsePhoneFull(
   const digitsOnly = full.replace(/\D/g, '')
   if (!digitsOnly.length) return defaultCountry ? { country: defaultCountry, local: '' } : null
 
+  // Without an explicit "+" or "00" the default country wins, so a local number
+  // such as 655529662 is not mistaken for another country's dial code.
+  if (defaultCountry && !/^\s*(\+|00)/.test(full)) {
+    const defaultDial = COUNTRY_PHONE_CONFIG[defaultCountry]?.dial.replace(/\D/g, '')
+    const withoutDial = defaultDial && digitsOnly.startsWith(defaultDial) ? digitsOnly.slice(defaultDial.length) : null
+    if (withoutDial && validatePhoneForCountry(defaultCountry, withoutDial) && !validatePhoneForCountry(defaultCountry, digitsOnly)) {
+      return { country: defaultCountry, local: withoutDial }
+    }
+    return { country: defaultCountry, local: digitsOnly }
+  }
+
   for (const [code, config] of Object.entries(COUNTRY_PHONE_CONFIG)) {
     const dialDigits = config.dial.replace(/\D/g, '')
     if (dialDigits && digitsOnly.startsWith(dialDigits)) {

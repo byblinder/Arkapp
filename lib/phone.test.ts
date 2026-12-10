@@ -17,11 +17,17 @@ describe('parsePhoneFull', () => {
     expect(parsePhoneFull('0123456789', 'ES')).toEqual({ country: 'ES', local: '0123456789' })
   })
 
-  // Known bug: any local number that starts with a dial code is parsed as that
-  // country (655529662 -> Singapore +65, 912345678 -> India +91). The default
-  // country should win when the number has no "+".
-  it.fails('treats a Spanish mobile without prefix as a local number', () => {
+  it('treats a Spanish mobile without prefix as a local number', () => {
     expect(parsePhoneFull('655529662', 'ES')).toEqual({ country: 'ES', local: '655529662' })
+    expect(parsePhoneFull('912345678', 'ES')).toEqual({ country: 'ES', local: '912345678' })
+  })
+
+  it('still reads an explicit international prefix', () => {
+    expect(parsePhoneFull('+34655529662', 'ES')).toEqual({ country: 'ES', local: '655529662' })
+  })
+
+  it('accepts a legacy number stored with the dial code but no plus', () => {
+    expect(parsePhoneFull('34655529662', 'ES')).toEqual({ country: 'ES', local: '655529662' })
   })
 
   it('returns null for empty input without a default country', () => {
